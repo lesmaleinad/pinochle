@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script>try{if(localStorage.getItem("pinochle-theme")==="light")document.documentElement.dataset.theme="light"}catch{}</script>
+<title>Pinochle · Replay</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script>
+</head>
+<body>
+<header><div class="wrap line top">
+<a id="overviewLink" class="brand" href="/"><span class="logo" aria-hidden="true">♠</span>Pinochle</a>
+<a id="trainingLink" href="/">Training</a>
+<a id="playLink" href="/play" hidden>Play</a>
+</div></header>
+<main class="wrap">
+<p id="message" role="status">Loading…</p>
+<div id="lab" hidden>
+<div class="line replayBar">
+<h1 id="replayTitle">Replay</h1>
+<button type="button" id="filters" aria-controls="settings" aria-expanded="false">Settings</button>
+</div>
+<div id="settings" class="line playNav">
+<label id="modelLabel">Model<select id="run"></select></label>
+<label><span id="opponentLabel">Opponent</span><select id="opponent" aria-describedby="matchup"></select></label>
+<label>Checkpoint<select id="cp"></select></label>
+<label><span id="sideLabel">Model seats</span><select id="side"><option>North + South</option><option selected>East + West</option></select></label>
+<label id="dealLabel" hidden>Hand<select id="deal"></select></label></div>
+<div id="matchup" class="matchup" hidden><strong></strong><span></span></div>
+<section id="replay">
+<div class="playarea">
+<div class="boardArea">
+<div class="line step"><select id="stage" aria-label="Game phase or trick"></select><div id="action" role="status" aria-atomic="true"></div><b id="contract"></b></div>
+<div id="scoreboard"></div>
+<div id="table" aria-label="Trick table"></div>
+<div class="line" id="controls">
+<button id="back" aria-label="Previous decision">‹</button><button id="play">Play</button>
+<button id="next" aria-label="Next decision">›</button>
+<input type="range" aria-label="Decision number" value="0" min="0" id="slider">
+<span id="position"></span><button id="end">End</button>
+</div></div>
+<aside>
+<div id="holding"></div>
+<div id="estimate"></div>
+<details id="extra"><summary>Meld &amp; exchange</summary><div id="more"></div></details>
+</aside>
+</div></section>
+</div></main>
+</body></html>

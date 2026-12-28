@@ -1,0 +1,18 @@
+{
+  "match_cap": 64, "meld_guide": true, "cuda_graphs": true, "compact_eval": true,
+  "rules_bot": false, "history_trial": {
+    "train": [306, 561, 661, 711],
+    "test": {"Echo Prime":758, "Echo 1B":511, "Echo 1416M":719, "Echo 1500M":761}
+  },
+  "seed": 3894127, "eval_seed": 6701057,
+  "tables": 8000, "mini": 8192, "batches": 6250,
+  "groups": 1024, "final_groups": 16384, "every": 625,
+  "variants": [
+    {"name":"Mix50", "description":"50% historical opponents", "historical":true,
+     "width":1024, "memory":1024, "lr":0.00004, "entropy":0.012,
+     "unguided":true, "timeout_loss":1, "source":"runs/Echo/resume-1.npz", "restore_optimizer":true},
+    {"name":"Solo50", "description":"100% self-play",
+     "width":1024, "memory":1024, "lr":0.00004, "entropy":0.012,
+     "unguided":true, "timeout_loss":1, "source":"runs/Echo/resume-1.npz", "restore_optimizer":true}
+  ]
+}

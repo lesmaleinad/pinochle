@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script>try{if(localStorage.getItem("pinochle-theme")==="light")document.documentElement.dataset.theme="light"}catch{}</script>
+<title>Pinochle · Training</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/overview.css">
+<script type="module" src="/overview.js"></script>
+</head><body>
+<header><div class="wrap line top">
+<a class="brand" href="/"><span class="logo" aria-hidden="true">♠</span>Pinochle</a>
+<nav id="views" aria-label="Dashboard" hidden>
+<a id="training" href="/">Training</a>
+<a id="experiment" hidden>Experiments</a>
+</nav>
+<a href="/play">Play</a>
+</div></header>
+<main class="wrap">
+<div id="error" role="status">Connecting…</div>
+<div id="main" hidden>
+<div class="intro"><h1>Full-game self-play</h1>
+<span>Bidding · Trump · Passing · Tricks &nbsp;→&nbsp; 2,000 points</span></div>
+<div id="models"></div>
+<section id="history" aria-label="Model performance">
+<div class="line choose">
+<select id="metric" aria-label="Performance metric">
+<option value="net" title="Win both minus lose both, as a percentage of deal pairs">Net sweeps vs rules bot</option>
+<option value="mixed" hidden disabled>Mixed-table win rate</option>
+<option value="swap">Win after loss vs rules bot</option>
+<option value="share">Win rate vs rules bot</option>
+<option value="margin">Point margin vs rules bot</option>
+<option value="rate">Voluntary bid rate vs rules bot</option>
+<option value="made">Contracts made vs rules bot</option>
+<option value="fourth" hidden disabled>4th bid above minimum</option>
+<option value="timeouts">Self-play timeout rate</option>
+<option value="floor">Self-play −2,000 rate</option>
+</select>
+<select id="trialOpponent" aria-label="Matchup" aria-describedby="matchup" hidden></select>
+<div class="timeline"><span id="nextEval" hidden></span>
+<button id="resetZoom" hidden>Reset zoom</button>
+<button id="auto" aria-pressed="true" aria-label="Live view">LIVE</button></div>
+</div>
+<div id="matchup" class="matchup" hidden><strong></strong><span></span></div>
+<div id="values" aria-live="polite"></div>
+<div id="plot" tabindex="0" role="slider" aria-label="Training evaluation" aria-describedby="trend"
+     aria-description="Drag to zoom. Use plus to zoom in, Escape to reset, and arrows to select an evaluation."
+     aria-keyshortcuts="+ - Escape"></div>
+<div class="foot"><span id="axis">Training games per model</span>
+<span id="trend"><span>Eval</span><span>5-eval avg</span></span></div>
+<details id="splits" hidden>
+<summary>Seat swaps</summary>
+<table><thead><tr><th scope="col" id="splitLabel">Opponent</th><th scope="col">Both</th><th scope="col">First only</th><th scope="col">Second only</th><th scope="col">Neither</th></tr></thead>
+<tbody id="splitRows"></tbody></table>
+<small id="splitNote"></small>
+</details>
+</section>
+</div>
+</main></body></html>

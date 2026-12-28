@@ -1,0 +1,131 @@
+#notice{margin:12px auto;color:var(--red)}
+#home{display:grid;grid-template-columns:1fr 1fr;align-items:center;max-width:850px;margin:clamp(60px,13vh,144px) auto;gap:10%}
+#fan{display:flex;align-items:center;justify-content:center;padding-right:0}
+#fan .face{position:relative;display:grid;place-items:center;width:46%;aspect-ratio:.69;border-radius:5%;
+ font:normal 112px/1 var(--serif);color:#1a2135;background:#fff9eb;transform:rotate(12deg) translateY(3%);
+ box-shadow:0 8px 20px #090b1933,inset 0 0 0 1px #171d3020}
+#fan .face:first-child{color:#b52d2c;transform:rotate(-14deg) translateY(-5%);margin-right:-14%}
+.face:before,.face:after{content:attr(data-rank);position:absolute;top:5%;left:6%;font:bold 25px/1 var(--serif)}
+.face:after{inset:auto 6% 5% auto;transform:rotate(180deg)}
+.face i{font-style:normal;display:grid;place-items:center;width:61%;height:65%;border:3px double #bf9456;
+ background:repeating-linear-gradient(45deg,#bb95531a 0 1px,transparent 1px 5px);font-variant-emoji:text}
+.setup{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.setup h1{font-size:38px}
+.setup .line{flex-wrap:nowrap;gap:8px}
+.setup button,.setup input,.setup select{min-height:46px}
+.modes{display:grid;grid-template-columns:3fr 2fr;gap:8px;margin-top:4px}
+#join{min-width:0;border-top:1px solid var(--rule);padding-top:22px;margin-top:6px}
+#code{flex:1;text-transform:uppercase;letter-spacing:.12em}
+#code::placeholder{text-transform:none;letter-spacing:0}
+.picker{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.55fr);gap:8px;min-width:0}
+.picker select{width:100%;padding-inline:8px}
+#defaultBot,.chair .picker{width:min(100%,330px)}
+.roomBar{margin:20px 0;justify-content:flex-start}
+#role{color:var(--muted);margin-right:auto;font-size:14px}
+#lobby{display:grid;grid-template-columns:1.65fr 1fr;gap:6%;margin-top:32px}
+#chairs{margin:18px 0}
+.chair{display:flex;gap:8px;align-items:center;padding:14px 0;border-top:1px solid var(--rule);flex-wrap:wrap}
+.chair b{color:var(--team);font:bold 18px var(--serif);min-width:66px}
+.chair span{overflow-wrap:anywhere}
+.chair .picker{flex:1 1 240px;max-width:330px}
+.chair .picker:has(select:disabled){grid-template-columns:1fr;max-width:140px}
+.chair select:disabled{display:none}
+.chair .who{margin-right:auto}
+#share,#dialogShare{text-align:center}
+#share{border-left:1px solid var(--rule);padding-left:10%}
+.qr{background:white;display:block;width:190px;margin:16px auto}
+.roomCode{display:block;font-size:25px;letter-spacing:.15em;color:var(--ink);margin:12px 0}
+.copy{display:flex;min-width:0;gap:8px;margin:12px 0}
+.copy input{font-size:13px;flex:1}
+.x{float:right;font-size:20px;line-height:1;border:0;padding:2px 10px}
+#nickname{margin:18px 0;width:100%}
+#game{margin:20px 0}
+#sharedScore{max-width:760px;margin:24px auto}
+#finalScore:not([hidden]) ~ :is(.gameInfo,#scoreboard,#table){display:none}
+.scoreSheet{container-type:inline-size}
+.matchPlot{border-radius:7px;overflow:hidden}
+.matchPlot svg{display:block;width:100%;height:auto}
+.matchPlot svg+svg{display:none}
+@container(max-width:500px){
+ .matchPlot svg:first-child{display:none}
+ .matchPlot svg+svg{display:block}
+}
+.scoreSheet .export{display:flex;gap:8px;align-items:center;margin:12px 0}
+.scoreSheet a{margin-left:auto;padding:10px}
+.scoreSheet details{border-top:1px solid var(--rule)}
+.scoreSheet table{text-align:right;font-size:14px}
+.scoreSheet th,.scoreSheet td{border-bottom:1px solid var(--rule);padding:6px;overflow-wrap:anywhere;font-size:inherit}
+.scoreSheet th:first-child{text-align:left}
+.gameInfo{margin-bottom:9px}
+.team small{display:block;color:var(--muted);font-weight:400;font-size:13px}
+#botTools{margin:12px 0 0;justify-content:center;gap:6px}
+#playback{display:contents}
+#botTools button,#botTools select{font-size:14px;min-height:38px}
+.turnBar{margin-bottom:14px}
+#echoHints{font-size:14px;min-height:38px;padding:5px 10px}
+#echoHints[aria-pressed=true],#echoBid{color:var(--ink);border-color:var(--ink)}
+#echoBid{display:block;margin-bottom:8px;font-weight:600}
+.echoPick{position:relative}
+.echoPick:after{content:"★";position:absolute;top:-6px;right:-3px;border-radius:50%;color:#fff9ea;background:#334d97;font:14px/20px "Segoe UI Symbol",sans-serif;width:20px;text-align:center;pointer-events:none}
+.echoPick .card,#actions .echoPick{box-shadow:inset 0 0 0 3px #5278e2}
+#actions:not(:empty){display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-bottom:16px}
+#actions select{flex:1}
+#actions .trump{flex:1;font:30px/1 var(--serif)}
+#details h3{font-size:15px;margin:8px 0}
+.rack{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px 6px;margin:10px 0 16px}
+.rack button,.rack button:enabled:hover{padding:0;background:none;border:0}
+.rack button:disabled{opacity:1}
+.rack .card{width:100%;font-size:21px;max-width:64px;margin:auto}
+.rack .card.pick,.rack button[aria-pressed=true]:after{transform:translateY(-5px)}
+@media(hover:hover){.rack button:enabled:hover .card:not(.pick){background:#ffebc1}}
+#details{margin-top:20px}
+#details .line{gap:4px;margin:5px 0;font-size:14px}
+#details details{border-top:1px solid var(--rule);padding:1px 0}
+#details summary{color:var(--muted);font-size:14px;font-weight:500}
+#details summary:hover,#details [open] summary{color:var(--ink)}
+#details .tiny{font-size:13px;padding:4px 7px;min-height:34px}
+@media(max-width:960px){
+ .rack{grid-template-columns:repeat(12,minmax(0,1fr))}
+ #home{gap:6%}
+ #lobby{gap:24px}
+}
+@media(max-width:760px){
+ #home,#lobby{grid-template-columns:1fr;gap:22px;max-width:440px;margin:20px auto}
+ #share{border-left:none;border-top:1px solid var(--rule);padding:20px 0}
+ #fan{margin:14px auto 6px;width:180px;padding-right:0}
+ #fan .face{font-size:54px}
+ .face:before,.face:after{font-size:12px}
+ .setup{gap:12px}
+ .setup h1{font-size:28px}
+ .setup input{font-size:16px}
+ .setup select{font-size:14px}
+ .chair button,.chair select{font-size:14px}
+ .roomBar{margin:10px 0;gap:6px}
+ .roomBar h1{font-size:19px}
+ .roomBar button,.roomBar span{font-size:13px}
+ #game{margin:10px 0}
+ #game .playarea{gap:0}
+ #game .boardArea,#game aside{display:contents}
+ #game #table{margin-bottom:10px}
+ #botTools{order:1}
+ #details{order:2}
+ #room:has(#game:not([hidden])){display:flex;flex-direction:column}
+ .roomBar{order:1}
+ #game{margin-bottom:0}
+ .turnBar{margin-bottom:8px}
+ #cards .rack{grid-template-columns:repeat(8,minmax(0,1fr));gap:8px 5px}
+ .rack .card{font-size:18px;min-height:48px;max-width:49px}
+ .gameInfo{margin:0 0 5px;font-size:14px}
+ .team small{font-size:12px}
+ #botTools{margin:2px 0;gap:5px}
+ #botTools button,#botTools select{min-height:36px}
+}
+@media(max-width:480px){
+ #botTools button,#botTools select{padding-inline:6px}
+ #cards .rack{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .rack .card{max-width:47px}
+ .picker select{padding-inline:4px}
+ .chair .picker:not(:has(select:disabled)){order:3;flex-basis:100%;max-width:none}
+ #join button{padding-inline:7px}
+ #code{padding-inline:6px}
+}

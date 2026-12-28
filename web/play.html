@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script>try{if(localStorage.getItem("pinochle-theme")==="light")document.documentElement.dataset.theme="light"}catch{}</script>
+<title>Play · Pinochle</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/play.css">
+<script type="module" src="/play.js"></script>
+</head><body>
+<header><div class="wrap line">
+<a class="brand" href="/play"><span class="logo" aria-hidden="true">♠</span>Pinochle</a>
+<a href="/">Training</a><button id="leave" hidden>Leave</button>
+</div></header>
+<main class="wrap">
+<div id="notice" role="alert" hidden></div>
+<section id="sharedScore" class="scoreSheet" hidden></section>
+<div id="home">
+<div id="fan" aria-hidden="true">
+<span class="face" data-rank="J"><i>♦</i></span>
+<span class="face" data-rank="Q"><i>♠</i></span>
+</div>
+<section class="setup">
+<h1>New game</h1>
+<label>Your name<input id="name" maxlength="16" placeholder="Player"></label>
+<div id="homeBot" class="picker"></div>
+<div class="modes"><button class="primary" id="solo">Play solo</button>
+<button id="watch">Watch bots</button></div>
+<form id="join" class="line">
+<button type="button" id="create">Create room</button>
+<input aria-label="Room code" id="code" required maxlength="6" minlength="6" placeholder="Room code" autocapitalize="characters" autocomplete="off">
+<button>Join</button></form>
+</section>
+</div>
+<div id="room" hidden>
+<div class="line roomBar">
+<h1 id="heading"></h1><span id="role"></span>
+<button id="invite">Invite</button><button id="closeRoom">Close room</button>
+</div>
+<div id="lobby" hidden>
+<section><div class="line"><h2>Seats</h2><div id="defaultBot" class="picker"></div></div>
+<div id="chairs"></div>
+<div class="line"><span class="note" id="hint"></span><button class="primary" id="start">Start game</button></div></section>
+<section id="share"></section>
+</div>
+<section id="game" hidden>
+<div class="playarea">
+<div class="boardArea">
+<div id="finalScore" class="scoreSheet" hidden></div>
+<div class="line gameInfo"><b id="number"></b><span id="contract"></span></div>
+<div id="scoreboard"></div>
+<div id="table"></div>
+<div id="botTools" class="line">
+<button id="undo" data-op="undo" hidden title="Undo your last move">Undo</button>
+<div id="playback">
+<button data-op="pause" id="pause">Pause</button>
+<button data-op="step" id="step">Step</button>
+<button data-op="skip" id="skip">My turn</button>
+<select id="speed" aria-label="Bot speed">
+<option value="1">1×</option><option value="2">2×</option><option value="4">4×</option>
+</select>
+</div>
+</div>
+</div>
+<aside>
+<div class="line turnBar">
+<h2 id="turn" role="status"></h2>
+<button id="echoHints" type="button" aria-pressed="false" hidden><span aria-hidden="true">★</span> <span id="hintLabel">Echo hints</span></button>
+</div>
+<output id="echoBid" hidden></output>
+<div id="actions"></div>
+<div id="cards" role="group" aria-label="Your hand"></div>
+<div id="details"></div>
+</aside>
+</div>
+</section>
+</div>
+</main>
+<dialog id="sharing"><button class="x" autofocus aria-label="Close" onclick="this.parentElement.close()">×</button><div id="dialogShare"></div></dialog>
+<dialog id="naming"><form id="nameForm"><h2 id="nameTitle"></h2><input id="nickname" aria-label="Player name" maxlength="16" required>
+<div class="line"><button type="button" onclick="this.closest('dialog').close()">Cancel</button><button class="primary">Save</button></div></form></dialog>
+</body></html>

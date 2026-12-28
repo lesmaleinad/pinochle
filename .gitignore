@@ -1,0 +1,37 @@
+.venv/
+runs/
+__pycache__/
+*.log
+.cache/
+*.pyc
+
+# Machine settings and credentials
+.env
+.env.*
+!.env.example
+*.local.json
+*.local.ps1
+*.pem
+*.key
+*.pfx
+credentials.json
+secrets.json
+.codex/
+.agents/
+.claude/
+.idea/
+.vscode/
+
+# Room data, model snapshots and local reports
+*.sqlite*
+*.db
+*.db-*
+*.npz
+*.pt
+*.pth
+*.onnx
+*.safetensors
+*.bundle
+screenshots/
+attachments/
+reviews/

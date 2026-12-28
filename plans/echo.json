@@ -1,0 +1,17 @@
+{
+  "dashboard": true, "match_cap": 64, "meld_guide": true,
+  "cuda_graphs": true, "compact_eval": true, "rules_bot": false, "previous": true,
+  "seed": 963731, "eval_seed": 771283,
+  "tables": 8000, "mini": 8192, "batches": 62500,
+  "groups": 1024, "final_groups": 4096, "every": 250,
+  "checks": [10, 50, 125, 375, 625, 875, 1125],
+  "variants": [
+    {"name": "Echo", "description": "Full match memory", "width": 1024, "memory": 1024,
+     "lr": 0.00004, "entropy": 0.012, "unguided": true, "timeout_loss": 1}
+  ],
+  "benchmarks": [
+    {"run": "Wild20M", "checkpoint": 27, "label": "Wild"},
+    {"run": "Guide", "checkpoint": 15, "label": "Guide"},
+    {"run": "Drift", "checkpoint": 15, "label": "Drift"}
+  ]
+}
