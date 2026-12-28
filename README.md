@@ -6,6 +6,8 @@ Four players, two partnerships and a 2,000-point target. Each model learns biddi
 
 ## Play
 
+[Online deployment](online/README.md) runs Play and FP16 inference on Cloudflare independently of the local lab.
+
 [Play](http://127.0.0.1:10005/play)
 
 Play requires local Echo weights, `config.json` and `evals.jsonl` in `runs/Echo/`. These files are excluded from Git. On a fresh installation, [train Echo without frozen opponents](docs/GPU.md#echo). The small timed models below are for training experiments only.

@@ -1,5 +1,6 @@
 import {seats,suits,suitNames,card,cardName,tile,meldTable,setupTheme,bidResult} from "./cards.js";
 setupTheme();
+const online=document.documentElement.hasAttribute("data-online")?await import("./online.js"):null;
 
 const $=id=>document.getElementById(id);
 let models=[["best","Echo · Best","Echo","Best"]];
@@ -27,6 +28,7 @@ function picker(key,seat=null,disabled=false){
       (off?' disabled':'')+'>'+options(list,value)+'</select>';
     return seat===null?'<label>'+label+select+'</label>':select;
   };
+  if(online)return field("Bot model","family",families,family??"missing",disabled);
   return field("Bot model","family",families,family??"missing",disabled)+
     field("Checkpoint","checkpoint",choices,key,disabled||!family);
 }
@@ -34,7 +36,8 @@ function pickerKey(el){
   if(el.dataset.picker==="checkpoint")return el.value;
   return models.find(m=>m[2]===el.value)?.[0]??"";
 }
-const homeKey=()=>$("homeBot").querySelector('[data-picker="checkpoint"]')?.value||"best";
+const homeKey=()=>online?pickerKey($("homeBot").querySelector("select")):
+  $("homeBot").querySelector('[data-picker="checkpoint"]')?.value||"best";
 function selectBot(value){
   $("homeBot").innerHTML=picker(value);
 }
@@ -64,6 +67,7 @@ function notice(msg){
   $("notice").textContent=msg;
 }
 function home(){
+  online?.disconnect();
   generation++;
   clearTimeout(timer);
   state=null;
@@ -75,6 +79,10 @@ function home(){
   refreshModels();
 }
 function send(op,fields={}){
+  if(online){
+    if(op==="skip")$("skip").disabled=true;
+    return online.send({op,rev:state?.rev,gate:op==="ready"?state.gate:undefined,...fields});
+  }
   const turn=generation, clickedRev=state?.rev, gate=op==="ready"?state.gate:undefined;
   queue=queue.then(async()=>{
     if(turn!==generation)return;
@@ -138,12 +146,42 @@ function recoverLobby(){
 function enter(op,roomCode="",model=homeKey()){
   generation++;
   code=roomCode;
-  key=code&&localStorage.getItem("pin.room."+code)||newKey();
   const name=$("name").value.trim()||"Player";
   localStorage.setItem("pin.name",name);
+  if(online)return online.connect({op,code,name,model},receive,notice);
+  key=code&&localStorage.getItem("pin.room."+code)||newKey();
   send(op,{name,model});
 }
+function receive(r){
+  if(r.closed){home();notice(r.error||"");return;}
+  if(r.hint){
+    if(state?.rev===r.rev){state.suggestion=r.hint;showHints();}
+    return;
+  }
+  if(r.error){
+    if(r.refresh)receive(r.refresh);
+    if(!state)home();
+    notice(r.error);
+    return;
+  }
+  notice("");
+  if(!state){
+    code=r.code;
+    history.replaceState(null,"","/#"+code);
+  }
+  if(r.reply==="undo"||state?.active!==r.active||state?.phase!==r.phase||state?.seat!==r.seat){
+    picked=[];revealed=false;
+  }
+  if(r.speed!==undefined&&Number($("speed").value)!==r.speed)$("speed").value=r.speed;
+  const settings=state&&r.phase===state.phase&&r.active===state.active&&
+    r.seat===state.seat&&r.playbackOnly;
+  if(settings&&state.suggestion)r.suggestion=state.suggestion;
+  state=r;
+  if(settings){playback(r);showHints();}else render();
+  if(r.reply==="skip"&&r.automatic&&!["Meld","Result"].includes(r.phase))send("skip");
+}
 function share(id){
+  if(online)return online.share($(id),code,button);
   const url=state.invite||location.href;
   $(id).innerHTML='<h2>Invite players</h2>'+
     (state.invite?'<img class="qr" alt="Scan to join" src="/invite/'+code+'.svg">':'')+
@@ -320,6 +358,10 @@ function showHints(){
   const enabled=!toggle.hidden&&localStorage.getItem(hintKey())==="on";
   toggle.setAttribute("aria-pressed",String(enabled));
   toggle.firstElementChild.textContent=enabled?"★":"☆";
+  if(online&&enabled&&r.legal?.length&&!r.suggestion&&!r.requested){
+    r.requested=true;
+    send("hint");
+  }
   const remaining=enabled&&r.suggestion?r.suggestion.slice():[];
   $("echoBid").hidden=!remaining.length||r.phase!=="Auction";
   $("echoBid").textContent=$("echoBid").hidden?"":advisor+" · "+bid(remaining[0]);

@@ -35,3 +35,5 @@ secrets.json
 screenshots/
 attachments/
 reviews/
+online/dist/
+online/.wrangler/
