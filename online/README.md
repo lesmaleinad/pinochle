@@ -6,6 +6,8 @@ A room link admits spectators and lets guests claim open lobby seats. A secure, 
 
 Rooms store original deals, accepted actions and player names for recovery. Rejoining uses the same site, browser profile and room link. The room expires after six hours without a saved change. The dashboard and training data stay local.
 
+In Workers Logs, search for a room code to find connection, lifecycle and failure events. The server writes the exact `roomCode`. Log readers can use live multiplayer codes to spectate or claim open lobby seats, so restrict log access and exports. Keep query redaction enabled and exclude names, cards, messages and seat credentials from custom logs.
+
 ## Build
 
 Use Node 24, Zig, a Python environment with NumPy and the original checkpoints under `runs/Echo/` and `runs/Population/`. From the repository root, run the following in PowerShell.

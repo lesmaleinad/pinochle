@@ -10,19 +10,23 @@ const owner=async(code,token)=>hex(new Uint8Array(await crypto.subtle.digest("SH
 const idle=6*3600000;
 const closed="Room closed or not found.";
 const failure=e=>e instanceof Invalid?e.message:"Connection lost. Retrying…";
+// Only project server-owned fields. Never log messages, views or seat credentials.
+function roomEvent(event,r){
+  return {event,roomCode:r.code,revision:r.rev,phase:r.g?.h.phase??"Lobby"};
+}
 function send(ws,data){
   try{ws.send(JSON.stringify(data));}catch{ /* Reconnect restores the latest revision. */ }
 }
 
 export class Bot extends DurableObject{
-  async decide(key,input){
+  async decide(key,input,roomCode){
     const path=key==="best"?"echo-794":"pop-49";
     if(!this.pending){
       this.pending=policy(wasm,async i=>{
         const res=await this.env.ASSETS.fetch("https://internal.invalid/"+path+"-"+i+".bin");
         if(!res.ok)throw Error("Weights unavailable");
         return res.arrayBuffer();
-      }).catch(e=>{this.pending=null;console.error({event:"model_load_failed",model:path});throw e;});
+      }).catch(e=>{this.pending=null;console.error({event:"model_load_failed",model:path,roomCode});throw e;});
     }
     const run=await this.pending;
     clearTimeout(this.expiry);
@@ -39,7 +43,7 @@ export class Room extends DurableObject{
     return job;
   }
   make(data){
-    return new Table(data,(key,x)=>this.env.BOTS.getByName(key).decide(key,x));
+    return new Table(data,(key,x)=>this.env.BOTS.getByName(key).decide(key,x,data.code));
   }
   async load(){
     if(!this.table){
@@ -61,17 +65,19 @@ export class Room extends DurableObject{
         this.table=this.make(create(code,who,body));
         await this.ctx.storage.setAlarm(Date.now()+idle);
         await this.save();
+        console.log(roomEvent("room_created",this.table.r));
         return {code};
       }catch(e){
-        if(!(e instanceof Invalid))console.error({event:"room_open_failed"});
+        if(!(e instanceof Invalid))console.error({event:"room_open_failed",roomCode:code});
         this.table=null;return {error:failure(e)};
       }
     });
   }
-  async remove(){
+  async remove(reason="room_closed"){
     clearTimeout(this.timer);
     clearTimeout(this.handoff);
     await this.ctx.storage.deleteAll();
+    if(this.table)console.log(roomEvent(reason,this.table.r));
     this.table=this.hint=null;
     for(const ws of this.ctx.getWebSockets()){
       send(ws,{closed:true});
@@ -81,7 +87,7 @@ export class Room extends DurableObject{
   async alarm(){
     await this.serial(async()=>{
       const t=await this.load();
-      if(!t||t.r.touched+idle<=Date.now())return this.remove();
+      if(!t||t.r.touched+idle<=Date.now())return this.remove("room_expired");
       await this.ctx.storage.setAlarm(t.r.touched+idle);
     });
   }
@@ -98,6 +104,7 @@ export class Room extends DurableObject{
       }else{
         ws.serializeAttachment({who});
         send(ws,t.view(who));
+        console.log(roomEvent("room_connected",t.r));
         this.checkHost();
         this.schedule();
       }
@@ -132,6 +139,7 @@ export class Room extends DurableObject{
         this.table.r.host=next;
         this.table.r.rev++;
         await this.save();
+        console.log(roomEvent("host_transferred",this.table.r));
         this.broadcast();
       }),45000);
     }
@@ -139,6 +147,7 @@ export class Room extends DurableObject{
   schedule(retry=false){
     if(this.timer||!this.table?.automatic()||this.table.r.paused||!this.ctx.getWebSockets().length)return;
     const rev=this.table.r.rev;
+    const roomCode=this.table.r.code;
     this.timer=setTimeout(()=>this.serial(async()=>{
       this.timer=null;
       try{
@@ -153,10 +162,10 @@ export class Room extends DurableObject{
         }
         this.schedule();
       }catch{
+        this.failures=(this.failures||0)+1;
+        console.warn({event:"bot_turn_failed",roomCode,revision:rev,attempt:this.failures});
         this.table=null;
         await this.load();
-        this.failures=(this.failures||0)+1;
-        console.warn({event:"bot_turn_failed",attempt:this.failures});
         if(this.failures<4)this.schedule(true);
         else{
           if(this.table){this.table.r.paused=true;this.table.r.rev++;await this.save();this.broadcast();}
@@ -195,12 +204,13 @@ export class Room extends DurableObject{
           send(ws,{closed:true});ws.close(1000,"Left");
         }
         await this.save();
+        if(b.op==="start")console.log(roomEvent("match_started",t.r));
         this.broadcast(ws,b.op);
         clearTimeout(this.timer);this.timer=null;this.failures=0;
         this.schedule();
       }catch(e){
         if(!(e instanceof Invalid)){
-          console.error({event:"room_action_failed"});
+          console.error(roomEvent("room_action_failed",t.r));
           this.table=null;this.hint=null;await this.load();
         }
         send(ws,{error:e instanceof Invalid?e.message:"Action failed. Try again.",refresh:this.table?.view(who)});
@@ -210,7 +220,11 @@ export class Room extends DurableObject{
   }
   async webSocketClose(ws,code){
     try{ws.close(code===1000?1000:4000,"Disconnected");}catch{}
-    await this.serial(async()=>{await this.load();this.checkHost();});
+    await this.serial(async()=>{
+      const t=await this.load();
+      if(t&&ws.deserializeAttachment()?.who)console.log(roomEvent("room_disconnected",t.r));
+      this.checkHost();
+    });
   }
   webSocketError(ws){return this.webSocketClose(ws,4000);}
 }
