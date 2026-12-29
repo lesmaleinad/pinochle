@@ -57,6 +57,21 @@
 .scoreSheet th,.scoreSheet td{border-bottom:1px solid var(--rule);padding:6px;overflow-wrap:anywhere;font-size:inherit}
 .scoreSheet th:first-child{text-align:left}
 .gameInfo{margin-bottom:9px}
+.passCue{
+ position:absolute;inset:0;margin:auto;width:7em;height:6em;text-align:center;
+ font:18px/1 var(--serif);color:#fff9eb;pointer-events:none
+}
+.passSuit{display:block;font:normal 4.5em/1 "Times New Roman",serif;font-variant-emoji:text}
+.passSuit.red{color:#ff9184}
+.passName{text-transform:capitalize}
+.passArrow{
+ position:absolute;left:50%;top:50%;width:2.7em;fill:none;stroke:#ffcf83;stroke-width:2.6;
+ stroke-linecap:round;stroke-linejoin:round;transform:translate(-50%,-50%) rotate(var(--angle)) translateX(var(--distance,5em))
+}
+.passArrow.to0{--angle:-90deg}
+.passArrow.to1{--angle:0deg}
+.passArrow.to2{--angle:90deg}
+.passArrow.to3{--angle:180deg}
 .team small{display:block;color:var(--muted);font-weight:400;font-size:13px}
 #botTools{margin:12px 0 0;justify-content:center;gap:6px}
 #playback{display:contents}
@@ -90,6 +105,8 @@
  #lobby{gap:24px}
 }
 @media(max-width:760px){
+ .passCue{font-size:14px}
+ .passArrow:is(.to1,.to3){--distance:min(5em,18vw);width:min(2.7em,9vw)}
  #home,#lobby{grid-template-columns:1fr;gap:22px;max-width:440px;margin:20px auto}
  #share{border-left:none;border-top:1px solid var(--rule);padding:20px 0}
  #fan{margin:14px auto 6px;width:180px;padding-right:0}

@@ -267,9 +267,15 @@ function table(r){
     content='<div class="endResult"><strong>'+title+'</strong>'+teams.map((name,i)=>'<div>'+name+' <b>'+signed(r.delta[i])+'</b></div>').join("")+'</div>';
   }else if(r.phase==="Auction"){
     content=r.auction.map(([s,a])=>'<div class="played pos'+s+' call">'+bid(a)+'</div>').join("");
-  }else if(r.phase==="Trump"||exchange){
+  }else if(exchange){
     const from=r.active, to=from^2;
-    content=exchange?'<div class="centerLabel">'+seats[from]+' → '+seats[to]+'</div>':"";
+    const suit=suitNames[r.trump];
+    const description=suit+" are trump. "+seats[from]+(r.phase==="Send"?" passes to ":" returns to ")+seats[to]+".";
+    content='<div class="passCue" role="img" aria-label="'+description+'">'+
+      '<span class="passSuit'+(r.trump===1||r.trump===2?' red':'')+'">'+suits[r.trump]+'</span>'+
+      '<span class="passName">'+suit+'</span>'+
+      '<svg class="passArrow to'+to+'" aria-hidden="true" viewBox="0 0 48 20">'+
+      '<path d="M2 10H45M36 2l9 8-9 8"/></svg></div>';
   }else{
     content=r.trick.map(([s,c],i)=>'<div class="played pos'+s+(s===win?' winner':'')+(i===r.trick.length-1?' just':'')+'"><span class="sr">'+seats[s]+', play '+(i+1)+'</span>'+tile(c)+'<small aria-hidden="true">'+(i+1)+'</small></div>').join("");
   }
