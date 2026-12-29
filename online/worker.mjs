@@ -22,7 +22,7 @@ export class Bot extends DurableObject{
         const res=await this.env.ASSETS.fetch("https://internal.invalid/"+path+"-"+i+".bin");
         if(!res.ok)throw Error("Weights unavailable");
         return res.arrayBuffer();
-      }).catch(e=>{this.pending=null;throw e;});
+      }).catch(e=>{this.pending=null;console.error({event:"model_load_failed",model:path});throw e;});
     }
     const run=await this.pending;
     clearTimeout(this.expiry);
@@ -62,7 +62,10 @@ export class Room extends DurableObject{
         await this.ctx.storage.setAlarm(Date.now()+idle);
         await this.save();
         return {code};
-      }catch(e){this.table=null;return {error:failure(e)};}
+      }catch(e){
+        if(!(e instanceof Invalid))console.error({event:"room_open_failed"});
+        this.table=null;return {error:failure(e)};
+      }
     });
   }
   async remove(){
@@ -84,7 +87,7 @@ export class Room extends DurableObject{
   }
   async fetch(request){
     return this.serial(async()=>{
-      const who=request.headers.get("X-Seat");
+      const who=request.headers.get("X-Seat-Token");
       const pair=new WebSocketPair(),ws=pair[1],t=await this.load();
       const sockets=this.ctx.getWebSockets();
       this.ctx.acceptWebSocket(ws);
@@ -153,6 +156,7 @@ export class Room extends DurableObject{
         this.table=null;
         await this.load();
         this.failures=(this.failures||0)+1;
+        console.warn({event:"bot_turn_failed",attempt:this.failures});
         if(this.failures<4)this.schedule(true);
         else{
           if(this.table){this.table.r.paused=true;this.table.r.rev++;await this.save();this.broadcast();}
@@ -196,6 +200,7 @@ export class Room extends DurableObject{
         this.schedule();
       }catch(e){
         if(!(e instanceof Invalid)){
+          console.error({event:"room_action_failed"});
           this.table=null;this.hint=null;await this.load();
         }
         send(ws,{error:e instanceof Invalid?e.message:"Action failed. Try again.",refresh:this.table?.view(who)});
@@ -246,10 +251,11 @@ export default {
       if(!token)res.headers.append("Set-Cookie","__Host-pin="+key+"; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=2592000");
       return res;
     }
-    if(token&&req.headers.get("Upgrade")?.toLowerCase()==="websocket"&&/^\/table\/[A-HJ-NP-Z2-9]{10}$/.test(path)){
+    // Allow already-open tabs to reconnect using the original endpoint.
+    const code=path==="/table"?url.searchParams.get("roomKey"):path.startsWith("/table/")?path.slice(7):null;
+    if(token&&req.headers.get("Upgrade")?.toLowerCase()==="websocket"&&code&&/^[A-HJ-NP-Z2-9]{10}$/.test(code)){
       if(!(await env.SOCKETS.limit({key:ip})).success)return new Response(null,{status:429});
-      const code=path.slice(7);
-      return env.ROOMS.getByName(code).fetch("https://internal.invalid/",{headers:{Upgrade:"websocket","X-Seat":await owner(code,token)}});
+      return env.ROOMS.getByName(code).fetch("https://internal.invalid/",{headers:{Upgrade:"websocket","X-Seat-Token":await owner(code,token)}});
     }
     return missing();
   }

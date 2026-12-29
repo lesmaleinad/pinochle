@@ -33,7 +33,8 @@ export async function connect(body,receive,notice){
     return;
   }
   const open=()=>{
-    const ws=socket=new WebSocket((location.protocol==="https:"?"wss:":"ws:")+"//"+location.host+"/table/"+code);
+    // Workers Logs redact the query string, but retain the request path.
+    const ws=socket=new WebSocket((location.protocol==="https:"?"wss:":"ws:")+"//"+location.host+"/table?roomKey="+encodeURIComponent(code));
     ws.onmessage=e=>{
       if(current!==epoch||socket!==ws)return;
       tries=0;
