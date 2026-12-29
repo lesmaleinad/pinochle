@@ -17,6 +17,7 @@ npm install --prefix .cache/play --no-save qrcode-generator@1.4.4 wrangler@4.177
 zig cc -target wasm32-freestanding -msimd128 -nostdlib -O3 '-Wl,--no-entry' '-Wl,--export-memory' -o .cache/matvec.wasm tools/browser/matvec.c
 python online/build.py --qr .cache/play/node_modules/qrcode-generator/qrcode.js
 node tests/test_online.mjs 100
+node --test tests/test_pace.mjs
 .cache/play/node_modules/.bin/wrangler.cmd dev --config online/wrangler.json
 ```
 

@@ -17,6 +17,7 @@ export function create(code,who,body){
   const r={code,host:who,private:body.op!=="create",rev:0,default:body.model,
     owners:seats.map(()=>null),names:seats.map(()=>""),overrides:seats.map(()=>""),
     ready:[],speed:1,paused:false,round:0,undoSince:0,g:null};
+  if(body.op==="solo"&&body.clientPaced===true)r.clientPaced=true;
   if(body.op!=="watch"){r.owners[2]=who;r.names[2]=player(body.name);}
   if(r.private)r.g=start();
   return r;
@@ -39,6 +40,7 @@ export class Table{
     return g.h.phase==="Trick"||!owners[g.h.seat];
   }
   delay(){
+    if(this.r.clientPaced)return 0;
     const h=this.r.g.h;
     return ({Trick:2100,Meld:3600,Result:3200,Return:1100}[h.phase]||830)/this.r.speed;
   }
@@ -153,6 +155,7 @@ export class Table{
     if(ended)Object.assign(state,{scorePath:g.path,resultNames:r.resultNames});
     if(["Meld","Result"].includes(h.phase))state.gate=this.gate();
     if(r.private&&mine.length)state.canUndo=g.moves.some(a=>a[0]);
+    if(r.clientPaced)state.clientPaced=true;
     if(seat!==null)Object.assign(state,{hand:h.hands[seat],sent:sorted(h.sent[seat]),received:sorted(h.sent[seat^2]),
       legal:seat===active?legal(h):[]});
     return state;

@@ -229,7 +229,7 @@ export class Room extends DurableObject{
   webSocketError(ws){return this.webSocketClose(ws,4000);}
 }
 
-const files=new Set(["/","/play","/play.js","/cards.js","/score.js","/play.css","/style.css","/online.js","/qr.js","/theme.js"]);
+const files=new Set(["/","/play","/play.js","/cards.js","/score.js","/play.css","/style.css","/online.js","/pace.js","/qr.js","/theme.js"]);
 const json=data=>Response.json(data,{headers:{"Cache-Control":"no-store"}});
 const missing=()=>new Response("Not found",{status:404});
 export default {

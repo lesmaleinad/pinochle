@@ -16,7 +16,7 @@ assets.mkdir(parents=True,exist_ok=True)
 shutil.copyfile(args.wasm,dest/"matvec.wasm")
 for name in ("cards.js","score.js","play.js","play.css","style.css"):
     shutil.copyfile(root/"web"/name,assets/name)
-shutil.copyfile(root/"online/online.js",assets/"online.js")
+shutil.copyfile(root/"online/pace.js",assets/"pace.js")
 (assets/"qr.js").write_text(args.qr.read_text(encoding="utf8")+"\nexport default qrcode;\n",encoding="utf8")
 html=(root/"web/play.html").read_text(encoding="utf8")
 html=html.replace('<html lang="en">','<html lang="en" data-online>').replace('<a href="/">Training</a>',"")
@@ -32,6 +32,8 @@ with (assets/"play.css").open("a",encoding="utf8") as css:
 def versioned(name):
     return name+"?v="+sha256((assets/name).read_bytes()).hexdigest()[:12]
 
+client=(root/"online/online.js").read_text(encoding="utf8")
+(assets/"online.js").write_text(client.replace("./pace.js","./"+versioned("pace.js")),encoding="utf8")
 play=(assets/"play.js").read_text(encoding="utf8")
 for name in ("cards.js","score.js","online.js"):
     play=play.replace("./"+name,"./"+versioned(name))

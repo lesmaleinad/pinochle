@@ -55,6 +55,7 @@ const bid=a=>a===28?"Pass":250+(a-29)*25;
 const signed=x=>x>0?"+"+x:x;
 let state=null, code=location.hash.slice(1).toUpperCase(), key, timer, generation=0;
 let picked=[], editing, revealed=false, queue=Promise.resolve();
+let preview=null;
 
 function newKey(){
   return Array.from(crypto.getRandomValues(new Uint8Array(24)),v=>v.toString(16).padStart(2,"0")).join("");
@@ -64,6 +65,7 @@ function notice(msg){
   $("notice").textContent=msg;
 }
 function home(){
+  preview=null;
   online?.disconnect();
   generation++;
   clearTimeout(timer);
@@ -93,6 +95,7 @@ function send(op,fields={}){
       const r=await res.json();
       if(turn!==generation)return;
       if(r.error){
+        rollback();
         if(op==="speed")$("speed").value=state.speed;
         if(!state||r.error.startsWith("Room closed"))home();
         else if(state.phase==="Lobby"){recoverLobby();refreshModels();}
@@ -122,6 +125,7 @@ function send(op,fields={}){
       if(op==="speed"||op==="pause")playback(r);
       else render();
     }catch(error){
+      rollback();
       console.error(error);
       if(op==="speed")$("speed").value=state.speed;
       if(op==="model"&&state?.phase==="Lobby")recoverLobby();
@@ -150,12 +154,14 @@ function enter(op,roomCode="",model=homeKey()){
   send(op,{name,model});
 }
 function receive(r){
+  if(r.offline){rollback();return;}
   if(r.closed){home();notice(r.error||"");return;}
   if(r.hint){
     if(state?.rev===r.rev){state.suggestion=r.hint;showHints();}
     return;
   }
   if(r.error){
+    rollback();
     if(r.refresh)receive(r.refresh);
     if(!state)home();
     notice(r.error);
@@ -170,11 +176,17 @@ function receive(r){
     picked=[];revealed=false;
   }
   if(r.speed!==undefined&&Number($("speed").value)!==r.speed)$("speed").value=r.speed;
+  if(preview&&r.playbackOnly&&r.rev===state.rev){
+    state.speed=r.speed;
+    state.paused=r.paused;
+    playback({...preview,paused:r.paused});
+    return;
+  }
   const settings=state&&r.phase===state.phase&&r.active===state.active&&
     r.seat===state.seat&&r.playbackOnly;
   if(settings&&state.suggestion)r.suggestion=state.suggestion;
   state=r;
-  if(settings){playback(r);showHints();}else render();
+  if(settings&&!preview){playback(r);showHints();}else render();
   if(r.reply==="skip"&&r.automatic&&!["Meld","Result"].includes(r.phase))send("skip");
 }
 function share(id){
@@ -188,6 +200,8 @@ function share(id){
 }
 function render(){
   const r=state;
+  const previous=preview;
+  preview=null;
   $("home").hidden=true;
   $("room").hidden=$("leave").hidden=false;
   $("leave").textContent=r.private?"New game":"Leave";
@@ -199,7 +213,7 @@ function render(){
   $("game").hidden=r.phase==="Lobby";
   $("lobby").hidden=r.phase!=="Lobby";
   if(r.phase==="Lobby")lobby(r);
-  else table(r);
+  else table(r,previous);
 }
 function lobby(r){
   const focused=document.activeElement;
@@ -225,7 +239,7 @@ function lobby(r){
   }
   share("share");
 }
-function table(r){
+function table(r,previous){
   const final=r.ended&&!!r.scorePath;
   $("finalScore").hidden=!final;
   if(final)import("./score.js").then(({resultOf,renderScore})=>{
@@ -272,7 +286,9 @@ function table(r){
       '<svg class="passArrow to'+to+'" aria-hidden="true" viewBox="0 0 48 20">'+
       '<path d="M2 10H45M36 2l9 8-9 8"/></svg></div>';
   }else{
-    content=r.trick.map(([s,c],i)=>'<div class="played pos'+s+(s===win?' winner':'')+(i===r.trick.length-1?' just':'')+'"><span class="sr">'+labels[s]+', play '+(i+1)+'</span>'+tile(c)+'<small aria-hidden="true">'+(i+1)+'</small></div>').join("");
+    const last=r.trick.at(-1);
+    const confirmed=previous&&last?.[0]===previous.seat&&last[1]===previous.trick.at(-1)[1];
+    content=r.trick.map(([s,c],i)=>'<div class="played pos'+s+(s===win?' winner':'')+(i===r.trick.length-1&&!confirmed?' just':'')+'"><span class="sr">'+labels[s]+', play '+(i+1)+'</span>'+tile(c)+'<small aria-hidden="true">'+(i+1)+'</small></div>').join("");
   }
   $("table").innerHTML=showing?meldTable(r.shown,r.melds,labels):'<div class="surface">'+seatsHTML+content+'</div>';
   const trickNum=r.tricks[0]+r.tricks[1];
@@ -280,6 +296,7 @@ function table(r){
   $("turn").textContent=final?(r.winner==null?"Hand limit":teams[r.winner]+" win"):
     showing?"Meld":result?(r.ended?"Game over":"Hand complete"):
     trick?names[win]+" wins trick "+trickNum:open?prompt[r.phase]:
+    r===preview?"Trick "+(trickNum+1):
     mine?"Pass to "+names[r.active]:names[r.active]+" · "+(r.phase==="Play"?"Trick "+(trickNum+1):r.phase);
   let actions="";
   if(result||showing){
@@ -306,7 +323,8 @@ function table(r){
     return valid?button(tile(c),"card",'data-index="'+i+'" aria-label="'+cardName(c)+'"'+(exchange?' aria-pressed="false"':"")):tile(c,cls);
   }).join("")+'</div>':"";
   if(exchange&&open)highlight();
-  showHints();
+  if(r===preview)$("echoBid").hidden=true;
+  else showHints();
   const line=(a,b)=>'<div class="line"><span>'+a+'</span><b>'+b+'</b></div>';
   const expanded=new Set([...$("details").querySelectorAll("details[open]")].map(el=>el.querySelector("summary").textContent));
   const extra=r.host?r.names.map((name,i)=>name&&!r.mine.includes(i)?button(labels[i]+" → "+escape(botName(r,i)),"replace",'data-seat="'+i+'"',"tiny"):"").filter(Boolean).join(" "):"";
@@ -349,6 +367,7 @@ function hintKey(){
   return state.mine.length===1?"pin.hints":"pin.hints."+state.code+"."+state.seat;
 }
 function showHints(){
+  if(preview)return;
   const r=state, toggle=$("echoHints");
   const advisor=botName(r,r.seat);
   $("hintLabel").textContent=advisor+" hints";
@@ -382,6 +401,22 @@ $("echoHints").onclick=()=>{
   showHints();
 };
 function move(cards){send("move",{cards});}
+function rollback(){
+  if(!preview)return;
+  preview=null;
+  render();
+}
+function playCard(index){
+  if(preview)return;
+  const r=state,card=r.hand[index];
+  if(!r.legal.includes(card)||send("move",{cards:[card]})===false)return;
+  if(!r.private||r.mine.length!==1)return;
+  // Predict only our own visible card. Scores, winners and legal moves wait
+  // for the server. Keep the accepted state intact for rejection or rejoin.
+  preview={...r,hand:r.hand.filter((_,i)=>i!==index),legal:[],
+    trick:[...r.trick,[r.seat,card]],active:null,automatic:false,canUndo:false};
+  table(preview);
+}
 document.addEventListener("click",async e=>{
   const b=e.target.closest("[data-op]");
   if(!b)return;
@@ -407,7 +442,7 @@ document.addEventListener("click",async e=>{
     case "reveal":revealed=true;render();break;
     case "card":{
       const i=Number(b.dataset.index);
-      if(state.phase==="Play")move([state.hand[i]]);
+      if(state.phase==="Play")playCard(i);
       else{
         if(picked.includes(i))picked=picked.filter(j=>j!==i);
         else if(picked.length<4)picked.push(i);
