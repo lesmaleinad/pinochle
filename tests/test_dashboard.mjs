@@ -1,6 +1,6 @@
 // Run with node tests/test_dashboard.mjs
 import assert from "node:assert/strict";
-import {bidResult, meldTable, replayFrames} from "../web/cards.js";
+import {bidResult, meldTable, replayFrames, seatLabels} from "../web/cards.js";
 import {chart, resultOf, scoreHash, readScore} from "../web/score.js";
 import {currentGroup, liveTrial, sharedPoints, trialBaseline, populationChoices, populationMatch, trainingTarget, measure, pairs, percentLabel, endingPoints, benchmarks,
         compact, runState, pace, recentSpeed, nextEval, timingWindow, trailing, rateLabel, zoomRange, chartWindow, zoomTicks, centeredTicks} from "../web/overview.js";
@@ -8,6 +8,10 @@ import {currentGroup, liveTrial, sharedPoints, trialBaseline, populationChoices,
 assert.equal(bidResult(2,[375,420]),"South made the bid");
 assert.equal(bidResult(3,[220,-325]),"West went set");
 assert.equal(bidResult(null,[0,0]),"Hand result");
+const labels=seatLabels(["River","","Sam","Player"]);
+assert.deepEqual(labels,["River","East","Sam","West"]);
+assert.equal(bidResult(2,[375,420],labels),"Sam made the bid");
+assert.deepEqual(seatLabels(["Jo","jo","West",""]),["Jo (N)","jo (E)","West (S)","West"]);
 
 {
   const rows=["Echo Prime","Echo 1.5B","Student partner","Student rival","Shuffle partner",
@@ -100,10 +104,10 @@ const matchResult=resultOf({
   names:["","","",""],resultNames:["André","","Mae",""],checkpoints:[13,13,13,13],
   winner:1,scorePath:[[0,0],[-300,45],[750,2000],[500,2425]],key:"private",code:"ABCDEF"
 });
-assert.deepEqual(matchResult,[["André + Mae","Echo #13"],1,[[0,0],[-300,45],[750,2000],[500,2425]]]);
+assert.deepEqual(matchResult,[["André + Mae","Echo"],1,[[0,0],[-300,45],[750,2000],[500,2425]]]);
 assert.deepEqual(readScore(scoreHash(matchResult)),matchResult);
 assert.deepEqual(resultOf({names:["","","",""],checkpoints:[15,15,15,27],
-  botNames:["Guide","Drift","Guide","Wild"]})[0],["Guide #15","Drift #15 + Wild #27"]);
+  botNames:["Guide","Drift","Guide","Wild"]})[0],["Guide","Drift + Wild"]);
 assert.equal(readScore("#score=broken"),null);
 assert.equal(readScore(scoreHash([["A","B"],2,[[0,0],[50,50]]])),null);
 assert.equal(readScore(scoreHash([["A","B"],0,[[0,0],[50,"50"]]])),null);

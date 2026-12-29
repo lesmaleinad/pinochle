@@ -26,7 +26,7 @@
 #chairs{margin:18px 0}
 .chair{display:flex;gap:8px;align-items:center;padding:14px 0;border-top:1px solid var(--rule);flex-wrap:wrap}
 .chair b{color:var(--team);font:bold 18px var(--serif);min-width:66px}
-.chair span{overflow-wrap:anywhere}
+.chair span,.chair b,#turn,#contract,#details,.team,.endResult{overflow-wrap:anywhere}
 .chair .picker{flex:1 1 240px;max-width:330px}
 .chair .picker:has(select:disabled){grid-template-columns:1fr;max-width:140px}
 .chair select:disabled{display:none}
@@ -57,6 +57,13 @@
 .scoreSheet th,.scoreSheet td{border-bottom:1px solid var(--rule);padding:6px;overflow-wrap:anywhere;font-size:inherit}
 .scoreSheet th:first-child{text-align:left}
 .gameInfo{margin-bottom:9px}
+.seat:is(.pos0,.pos2) b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seat small{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:3px 5px}
+.dealerChip{font:bold 11px/16px var(--serif);width:16px;border-radius:50%;background:#fff9eb;color:#172136;box-shadow:inset 0 0 0 1px #c4b190}
+.botIcon{display:inline-block;width:1.1em;vertical-align:-.17em;margin-right:3px}
+.seat.actor b:before{margin-left:0}
+.endResult{line-height:1.4}
+.endResult div+div{margin-top:6px}
 .passCue{
  position:absolute;inset:0;margin:auto;width:7em;height:6em;text-align:center;
  font:18px/1 var(--serif);color:#fff9eb;pointer-events:none

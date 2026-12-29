@@ -1,5 +1,6 @@
 """Prepare an allowlisted Play build, with no local configuration or room data."""
 from pathlib import Path
+from hashlib import sha256
 import argparse
 import shutil
 import numpy as np
@@ -25,9 +26,19 @@ end=html.index("</script>",start)
 (assets/"theme.js").write_text(html[start:end],encoding="utf8")
 html=html[:start-8]+'<script src="/theme.js">'+html[end:]
 html=html.replace('onclick="this.parentElement.close()"','data-dismiss').replace('onclick="this.closest(\'dialog\').close()"','data-dismiss')
-(assets/"index.html").write_text(html,encoding="utf8")
 with (assets/"play.css").open("a",encoding="utf8") as css:
     css.write('\n.picker{grid-template-columns:1fr}.qr svg{display:block;width:100%}#code{letter-spacing:.04em}#defaultBot,.chair .picker{max-width:165px}\n')
+# Prevent reloads from mixing cached modules from different releases.
+def versioned(name):
+    return name+"?v="+sha256((assets/name).read_bytes()).hexdigest()[:12]
+
+play=(assets/"play.js").read_text(encoding="utf8")
+for name in ("cards.js","score.js","online.js"):
+    play=play.replace("./"+name,"./"+versioned(name))
+(assets/"play.js").write_text(play,encoding="utf8")
+for name in ("play.js","play.css","style.css","theme.js"):
+    html=html.replace("/"+name,"/"+versioned(name))
+(assets/"index.html").write_text(html,encoding="utf8")
 for file,name in [("Echo/model-0794.npz","echo-794"),("Population/model-0049.npz","pop-49")]:
     with np.load(root/"runs"/file,allow_pickle=False) as z:
         shapes=[(768,1024),(1024,),(1024,1024),(1024,),(1024,1024),(1024,),(1024,144),(144,),(16128,1024)]

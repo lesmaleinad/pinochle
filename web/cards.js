@@ -33,9 +33,16 @@ export const suitNames=["clubs","diamonds","hearts","spades"];
 const rank=c=>["9","J","Q","K","10","A"][c%6];
 export const card=c=>rank(c)+suits[Math.floor(c/6)];
 export const cardName=c=>rank(c)+" of "+suitNames[Math.floor(c/6)];
-export function bidResult(bidder,scores){
+export function seatLabels(names){
+  // Both servers store "Player" when the name field is left blank.
+  const labels=seats.map((seat,i)=>names[i]&&names[i]!=="Player"?names[i]:seat);
+  const keys=labels.map(name=>name.toLowerCase());
+  return labels.map((name,i)=>name!==seats[i]&&keys.some((key,j)=>i!==j&&key===keys[i])
+    ?name+" ("+seats[i][0]+")":name);
+}
+export function bidResult(bidder,scores,labels=seats){
   if(bidder==null)return "Hand result";
-  return seats[bidder]+(scores[bidder%2]<0?" went set":" made the bid");
+  return labels[bidder]+(scores[bidder%2]<0?" went set":" made the bid");
 }
 export function tile(c,cls=""){
   return '<span role="img" aria-label="'+cardName(c)+'" class="card '+cls+([1,2].includes(Math.floor(c/6))?' red':'')+'"><b>'+rank(c)+'</b><i>'+suits[Math.floor(c/6)]+'</i></span>';

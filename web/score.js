@@ -1,7 +1,7 @@
 // Only the public result travels in the link. No room ID, device key or cards.
 export function resultOf(r){
   const names=r.resultNames||r.names;
-  const player=i=>names[i]||(r.botNames?.[i]||"Echo")+" #"+r.checkpoints[i];
+  const player=i=>names[i]||r.botNames?.[i]||"Echo";
   const teams=[0,1].map(i=>!names[i]&&!names[i+2]&&player(i)===player(i+2)
     ?player(i):player(i)+" + "+player(i+2));
   if(teams[0]===teams[1])teams.forEach((s,i)=>teams[i]=s+(i?" · E/W":" · N/S"));

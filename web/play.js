@@ -1,17 +1,13 @@
-import {seats,suits,suitNames,card,cardName,tile,meldTable,setupTheme,bidResult} from "./cards.js";
+import {seats,seatLabels,suits,suitNames,card,cardName,tile,meldTable,setupTheme,bidResult} from "./cards.js";
 setupTheme();
 const online=document.documentElement.hasAttribute("data-online")?await import("./online.js"):null;
 
 const $=id=>document.getElementById(id);
 let models=[["best","Echo · Best","Echo","Best"]];
-const modelLabel=key=>{
-  const item=models.find(([k])=>k===key);
-  if(!item)return "Unavailable";
-  const name=item[1].split(" · ")[0];
-  return name+" "+item[3].split(" · ").at(-1);
-};
+const modelLabel=key=>models.find(([k])=>k===key)?.[2]||"Unavailable";
 const botName=(r,i)=>r.botNames?.[i]||"Echo";
-const teams=["North + South","East + West"];
+const botIcon='<svg class="botIcon" role="img" aria-label="Bot" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">'+
+  '<rect x="2" y="4" width="12" height="10" rx="3"/><path d="M8 1v3M6 8v3m4-3v3M0 8v2m16-2v2"/></svg>';
 const escape=text=>String(text).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
 const options=(list,value)=>list.map(([v,label])=>'<option value="'+escape(v)+'"'+(v===value?' selected':'')+'>'+escape(label)+'</option>').join("");
 function picker(key,seat=null,disabled=false){
@@ -215,8 +211,9 @@ function lobby(r){
   $("hint").textContent=r.host?"Bots fill open seats.":"Waiting for the host";
   $("chairs").innerHTML=seats.map((seat,i)=>{
     const mine=r.mine.includes(i), name=r.names[i], attr='data-seat="'+i+'"';
-    return '<div class="chair t'+i%2+'"><b>'+seat+'</b><span class="who">'+
-      (name?escape(name)+(mine?" · You":""):r.host?"":escape(modelLabel(r.overrides[i]||r.default)))+'</span>'+
+    const named=name&&name!=="Player";
+    return '<div class="chair t'+i%2+'"><b>'+escape(named?name:seat)+'</b><span class="who">'+
+      (name?(named?seat:"Player")+(mine?" · You":""):r.host?"":escape(modelLabel(r.overrides[i]||r.default)))+'</span>'+
       (r.host&&(!name||r.overrides[i])?'<div class="picker" '+attr+'>'+picker(r.overrides[i],i)+'</div>':"")+
       (!name?button("Take seat","claim",attr):mine?button("Rename","rename",attr):"")+
       (name&&(mine||r.host)?button("Release","release",attr):"")+'</div>';
@@ -235,57 +232,54 @@ function table(r){
   });
   const mine=r.mine.includes(r.active), exchange=["Send","Return"].includes(r.phase);
   const open=mine&&(r.mine.length===1||revealed);
-  const label=i=>{
-    const name=botName(r,i);
-    const mixed=r.checkpoints.some((k,j)=>!r.names[j]&&botName(r,j)===name&&k!==r.checkpoints[i]);
-    if(r.mine.length===1&&r.mine[0]===i)return "You";
-    return escape(r.names[i]||(mixed?name+" #"+r.checkpoints[i]:name));
-  };
-  const names=seats.map((seat,i)=>seat+(r.names[i]?" · "+label(i):""));
+  const names=seatLabels(r.names), labels=names.map(escape);
+  const teams=[0,1].map(i=>names[i]+" + "+names[i+2]);
   const totals=[0,1].map(i=>r.melds[i]+r.melds[i+2]);
   const showing=r.phase==="Meld";
   const result=r.phase==="Result";
   const trick=r.phase==="Trick";
   const win=trick?r.trickWinner:null;
   $("number").textContent="Hand "+r.handNo;
-  $("contract").textContent=r.phase==="Auction"||r.bidder==null?"":seats[r.bidder]+" · "+r.bid+(r.trump==null?"":" "+suits[r.trump]);
+  $("contract").textContent=r.phase==="Auction"||r.bidder==null?"":names[r.bidder]+" · "+r.bid+(r.trump==null?"":" "+suits[r.trump]);
   $("scoreboard").innerHTML=teams.map((name,i)=>{
     const won=trick&&win%2===i||result&&r.winner===i;
     const info=showing?totals[i]+" meld":result||trick||r.phase==="Play"?
       r.points[i]+" pts + "+(result&&!r.tricks[i]?0:totals[i])+" meld":"";
-    return '<div class="team t'+i+(won?" winning":"")+'"><span>'+name+
+    return '<div class="team t'+i+(won?" winning":"")+'"><span>'+escape(name)+
       (info?'<small>'+info+'</small>':"")+'</span><b>'+r.scores[i].toLocaleString("en-US")+'</b></div>';
   }).join("");
-  const seatsHTML=seats.map((seat,s)=>{
-    const role=s===r.dealer?"Dealer":"";
-    return '<div class="seat pos'+s+' t'+s%2+(s===win?' winner':s===r.active?' actor':'')+'"><b>'+seat+'</b>'+
-      '<small>'+label(s)+(role?" · "+role:"")+'</small></div>';
+  const seatsHTML=labels.map((label,s)=>{
+    const meta=r.names[s]?(r.mine.length===1&&r.mine[0]===s?"You":""):
+      '<span>'+botIcon+escape(botName(r,s))+'</span>';
+    const subtitle=meta+(s===r.dealer?'<span class="dealerChip" role="img" aria-label="Dealer" title="Dealer">D</span>':"");
+    return '<div class="seat pos'+s+' t'+s%2+(s===win?' winner':s===r.active?' actor':'')+'"><b>'+label+'</b>'+
+      (subtitle?'<small>'+subtitle+'</small>':"")+'</div>';
   }).join("");
   let content="";
   if(result){
-    const title=r.ended?(r.winner==null?"Time limit":teams[r.winner]+" win"):bidResult(r.bidder,r.delta);
-    content='<div class="endResult"><strong>'+title+'</strong>'+teams.map((name,i)=>'<div>'+name+' <b>'+signed(r.delta[i])+'</b></div>').join("")+'</div>';
+    const title=r.ended?(r.winner==null?"Time limit":teams[r.winner]+" win"):bidResult(r.bidder,r.delta,names);
+    content='<div class="endResult"><strong>'+escape(title)+'</strong>'+teams.map((name,i)=>'<div>'+escape(name)+' <b>'+signed(r.delta[i])+'</b></div>').join("")+'</div>';
   }else if(r.phase==="Auction"){
     content=r.auction.map(([s,a])=>'<div class="played pos'+s+' call">'+bid(a)+'</div>').join("");
   }else if(exchange){
     const from=r.active, to=from^2;
     const suit=suitNames[r.trump];
-    const description=suit+" are trump. "+seats[from]+(r.phase==="Send"?" passes to ":" returns to ")+seats[to]+".";
+    const description=suit+" are trump. "+labels[from]+(r.phase==="Send"?" passes to ":" returns to ")+labels[to]+".";
     content='<div class="passCue" role="img" aria-label="'+description+'">'+
       '<span class="passSuit'+(r.trump===1||r.trump===2?' red':'')+'">'+suits[r.trump]+'</span>'+
       '<span class="passName">'+suit+'</span>'+
       '<svg class="passArrow to'+to+'" aria-hidden="true" viewBox="0 0 48 20">'+
       '<path d="M2 10H45M36 2l9 8-9 8"/></svg></div>';
   }else{
-    content=r.trick.map(([s,c],i)=>'<div class="played pos'+s+(s===win?' winner':'')+(i===r.trick.length-1?' just':'')+'"><span class="sr">'+seats[s]+', play '+(i+1)+'</span>'+tile(c)+'<small aria-hidden="true">'+(i+1)+'</small></div>').join("");
+    content=r.trick.map(([s,c],i)=>'<div class="played pos'+s+(s===win?' winner':'')+(i===r.trick.length-1?' just':'')+'"><span class="sr">'+labels[s]+', play '+(i+1)+'</span>'+tile(c)+'<small aria-hidden="true">'+(i+1)+'</small></div>').join("");
   }
-  $("table").innerHTML=showing?meldTable(r.shown,r.melds,names):'<div class="surface">'+seatsHTML+content+'</div>';
+  $("table").innerHTML=showing?meldTable(r.shown,r.melds,labels):'<div class="surface">'+seatsHTML+content+'</div>';
   const trickNum=r.tricks[0]+r.tricks[1];
   const prompt={Auction:"Your bid",Trump:"Choose trump",Send:"Select four to pass",Return:"Select four to return",Play:"Your play"};
   $("turn").textContent=final?(r.winner==null?"Hand limit":teams[r.winner]+" win"):
     showing?"Meld":result?(r.ended?"Game over":"Hand complete"):
-    trick?seats[win]+" wins trick "+trickNum:open?prompt[r.phase]:
-    mine?"Pass to "+r.names[r.active]+" · "+seats[r.active]:seats[r.active]+" · "+(r.phase==="Play"?"Trick "+(trickNum+1):r.phase);
+    trick?names[win]+" wins trick "+trickNum:open?prompt[r.phase]:
+    mine?"Pass to "+names[r.active]:names[r.active]+" · "+(r.phase==="Play"?"Trick "+(trickNum+1):r.phase);
   let actions="";
   if(result||showing){
     if(r.ended){
@@ -314,17 +308,15 @@ function table(r){
   showHints();
   const line=(a,b)=>'<div class="line"><span>'+a+'</span><b>'+b+'</b></div>';
   const expanded=new Set([...$("details").querySelectorAll("details[open]")].map(el=>el.querySelector("summary").textContent));
-  const bots=[...new Set(r.checkpoints.flatMap((k,i)=>r.names[i]?[]:[botName(r,i)+" #"+k]))];
-  const extra=r.host?r.names.map((name,i)=>name&&!r.mine.includes(i)?button(seats[i]+" → "+botName(r,i),"replace",'data-seat="'+i+'"',"tiny"):"").filter(Boolean).join(" "):"";
+  const extra=r.host?r.names.map((name,i)=>name&&!r.mine.includes(i)?button(labels[i]+" → "+escape(botName(r,i)),"replace",'data-seat="'+i+'"',"tiny"):"").filter(Boolean).join(" "):"";
   $("details").innerHTML=(final?'<h3>Last hand · '+escape($("contract").textContent)+'</h3>':"")+
-    (r.phase==="Auction"?"":'<details><summary>Auction</summary>'+r.auction.map(([i,a])=>line(seats[i],bid(a))).join("")+'</details>')+
-    (final?teams.map((team,i)=>line(team,signed(r.delta[i]))).join(""):"")+
-    (r.last.length&&!trick?'<details><summary>Last trick</summary>'+r.last.map(([s,c])=>line(seats[s],card(c)+(s===r.trickWinner?" ✓":""))).join("")+'</details>':"")+
+    (r.phase==="Auction"?"":'<details><summary>Auction</summary>'+r.auction.map(([i,a])=>line(labels[i],bid(a))).join("")+'</details>')+
+    (final?teams.map((team,i)=>line(escape(team),signed(r.delta[i]))).join(""):"")+
+    (r.last.length&&!trick?'<details><summary>Last trick</summary>'+r.last.map(([s,c])=>line(labels[s],card(c)+(s===r.trickWinner?" ✓":""))).join("")+'</details>':"")+
     (showHand&&(r.received.length||r.sent.length)?'<details><summary>Exchange</summary>'+
       (r.received.length?line("Received",r.received.map(card).join(" ")):"")+
       (r.sent.length?line("Sent",r.sent.map(card).join(" ")):"")+"</details>":"")+
-    (!showing&&["Play","Trick","Result"].includes(r.phase)?'<details><summary>Meld</summary>'+r.shown.map((a,s)=>line(seats[s]+" · "+r.melds[s],a.map(card).join(" "))).join("")+'</details>':"")+
-    (bots.length?'<details><summary>Bots</summary>'+escape(bots.join(" · "))+'</details>':"")+
+    (!showing&&["Play","Trick","Result"].includes(r.phase)?'<details><summary>Meld</summary>'+r.shown.map((a,s)=>line(labels[s]+" · "+r.melds[s],a.map(card).join(" "))).join("")+'</details>':"")+
     (extra&&!r.ended?'<details><summary>Replace player</summary>'+extra+'</details>':"");
   for(const panel of $("details").querySelectorAll("details")){
     panel.open=expanded.has(panel.querySelector("summary").textContent);
