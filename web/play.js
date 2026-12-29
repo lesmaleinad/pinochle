@@ -3,7 +3,8 @@ setupTheme();
 const online=document.documentElement.hasAttribute("data-online")?await import("./online.js"):null;
 
 const $=id=>document.getElementById(id);
-let models=[["best","Echo · Best","Echo","Best"]];
+const defaultBot="pop-best";
+let models=online?[[defaultBot,"Pop","Pop","Best"]]:[["best","Echo · Best","Echo","Best"]];
 const modelLabel=key=>models.find(([k])=>k===key)?.[2]||"Unavailable";
 const botName=(r,i)=>r.botNames?.[i]||"Echo";
 const botIcon='<svg class="botIcon" role="img" aria-label="Bot" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">'+
@@ -33,17 +34,17 @@ function pickerKey(el){
   return models.find(m=>m[2]===el.value)?.[0]??"";
 }
 const homeKey=()=>online?pickerKey($("homeBot").querySelector("select")):
-  $("homeBot").querySelector('[data-picker="checkpoint"]')?.value||"best";
+  $("homeBot").querySelector('[data-picker="checkpoint"]')?.value||models[0][0];
 function selectBot(value){
   $("homeBot").innerHTML=picker(value);
 }
-async function refreshModels(){
+async function refreshModels(preferred){
   try{
     const res=await fetch("/play-models");
     if(!res.ok)return;
     const next=await res.json();
     if(!next.length||next[0].length<4)return;
-    const current=homeKey();
+    const current=preferred??homeKey();
     models=next;
     selectBot(models.some(([k])=>k===current)?current:models[0][0]);
     if(state?.phase==="Lobby")lobby(state);
@@ -455,8 +456,8 @@ $("homeBot").onchange=e=>{
   selectBot(pickerKey(e.target));
   $("homeBot").querySelector('[data-picker="'+e.target.dataset.picker+'"]').focus({preventScroll:true});
 };
-selectBot("best");
-await refreshModels();
+await refreshModels(defaultBot);
+if(!$("homeBot").querySelector("select"))selectBot(models[0][0]);
 for(const op of ["create","solo","watch"])$(op).onclick=()=>enter(op);
 $("join").onsubmit=e=>{e.preventDefault();enter("sync",$("code").value.trim().toUpperCase());};
 $("start").onclick=()=>send("start");
